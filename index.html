@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IELTS Proficiency Audit (Voice & Text)</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        textarea, input, select { width: 100%; padding: 12px; margin: 5px 0; border: 1px solid #ccc; box-sizing: border-box; }
+        button { padding: 15px; background: #1a5276; color: white; border: none; cursor: pointer; font-weight: bold; }
+        #recordBtn { background: #c0392b; }
+        #certArea { display: none; border: 10px double #1a5276; padding: 30px; margin-top: 30px; }
+        .audit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .score-card { padding: 10px; background: #e8eff1; border-left: 4px solid #1a5276; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>IELTS Mastery Audit System</h1>
+    <div class="controls">
+        <input type="text" id="cName" placeholder="Full Name">
+        <input type="text" id="cID" placeholder="Candidate ID">
+    </div>
+    <select id="topic" onchange="syncDict()">
+        <option value="Health">Health & Medicine</option>
+        <option value="Environment">Environment & Sustainability</option>
+        <option value="Technology">Technology & Innovation</option>
+    </select>
+    
+    <button id="recordBtn" onclick="toggleSpeech()">🎙️ Start Speaking (Record)</button>
+    <textarea id="essay" rows="10" placeholder="Transcript will appear here after recording..."></textarea>
+    <button onclick="runAudit()" style="width:100%; background:#27ae60;">Execute Comprehensive Audit</button>
+
+    <div id="certArea">
+        <h2 style="text-align:center;">PROFICIENCY REPORT</h2>
+        <div class="audit-grid">
+            <div class="score-card">TR: <span id="vTR"></span></div>
+            <div class="score-card">CC: <span id="vCC"></span></div>
+            <div class="score-card">LR: <span id="vLR"></span></div>
+            <div class="score-card">Nominalization: <span id="vNom"></span></div>
+            <div class="score-card">Modifiers: <span id="vMod"></span></div>
+            <div class="score-card">GRA: <span id="vGra"></span></div>
+        </div>
+        <h2 style="text-align:center;">OVERALL BAND: <span id="vBand"></span></h2>
+        <button onclick="window.print()" class="no-print">Print Certification</button>
+    </div>
+</div>
+
+<script>
+// Speech Recognition Setup
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recognition = new SpeechRecognition();
+let isRecording = false;
+
+recognition.continuous = true;
+recognition.interimResults = true;
+recognition.onresult = (event) => {
+    let transcript = "";
+    for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+    }
+    document.getElementById('essay').value = transcript;
+};
+
+function toggleSpeech() {
+    if (isRecording) {
+        recognition.stop();
+        document.getElementById('recordBtn').innerText = "🎙️ Start Speaking (Record)";
+    } else {
+        recognition.start();
+        document.getElementById('recordBtn').innerText = "⏹️ Stop Recording";
+    }
+    isRecording = !isRecording;
+}
+
+// Logic Profiles
+const profiles = {
+    "Health": "preventative, public, pharmaceutical, epidemic, interventions, physiological, medical",
+    "Environment": "sustainability, biodiversity, emissions, ecological, resources, climate, mitigation",
+    "Technology": "automation, connectivity, artificial, innovation, infrastructure, implementation, security"
+};
+
+function syncDict() {
+    document.getElementById('essay').setAttribute('placeholder', 'Keywords: ' + profiles[document.getElementById('topic').value]);
+}
+
+function runAudit() {
+    const text = document.getElementById('essay').value;
+    const words = text.toLowerCase().match(/\b(\w+)\b/g);
+    if (!words || words.length < 50) { alert("Insufficient data for analysis."); return; }
+    
+    const count = words.length;
+    const dict = profiles[document.getElementById('topic').value].split(', ');
+    
+    // Scoring Logic
+    const tr = Math.min(9, (dict.filter(w => text.toLowerCase().includes(w)).length / dict.length * 9)).toFixed(1);
+    const cc = Math.min(9, ((text.match(/(furthermore|nevertheless|consequently|albeit)/gi) || []).length / (count / 100)) + 4).toFixed(1);
+    const lr = Math.min(9, ((new Set(words).size / count * 15))).toFixed(1);
+    const nom = Math.min(9, ((text.match(/\w+(tion|ment|ity|ance)\b/gi) || []).length / (count / 100)) + 4).toFixed(1);
+    const mod = Math.min(9, ((text.match(/\b(very|highly|statistically|significant|extremely|consequently)\b/gi) || []).length / (count / 100)) + 4).toFixed(1);
+    const gra = Math.min(9, ((text.match(/[,;]/g) || []).length / (count / 50)) + 4).toFixed(1);
+
+    document.getElementById('vTR').innerText = tr;
+    document.getElementById('vCC').innerText = cc;
+    document.getElementById('vLR').innerText = lr;
+    document.getElementById('vNom').innerText = nom;
+    document.getElementById('vMod').innerText = mod;
+    document.getElementById('vGra').innerText = gra;
+    document.getElementById('vBand').innerText = ((parseFloat(tr)+parseFloat(cc)+parseFloat(lr)+parseFloat(nom)+parseFloat(mod)+parseFloat(gra))/6).toFixed(1);
+    document.getElementById('certArea').style.display = 'block';
+}
+</script>
+</body>
+</html>
